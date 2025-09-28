@@ -1,0 +1,245 @@
+package com.recruitment.system;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
+
+@SpringBootApplication
+@EnableJpaAuditing
+public class RecruitmentSystemApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(RecruitmentSystemApplication.class, args);
+    }
+}
+
+// ============= ENTITIES =============
+
+// Job Entity
+package com.recruitment.system.entity;
+
+import jakarta.persistence.*;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.ArrayList;
+
+@Entity
+@Table(name = "jobs")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Job {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @Column(nullable = false)
+    private String title;
+    
+    @Column(length = 2000)
+    private String description;
+    
+    private String department;
+    private String location;
+    private String employmentType; // FULL_TIME, PART_TIME, CONTRACT
+    private Double salaryMin;
+    private Double salaryMax;
+    
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private JobStatus status = JobStatus.ACTIVE;
+    
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    private LocalDateTime closedAt;
+    
+    @OneToMany(mappedBy = "job", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<Application> applications = new ArrayList<>();
+    
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+    }
+    
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+}
+
+// Applicant Entity
+package com.recruitment.system.entity;
+
+import jakarta.persistence.*;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.ArrayList;
+
+@Entity
+@Table(name = "applicants")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Applicant {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @Column(nullable = false)
+    private String firstName;
+    
+    @Column(nullable = false)
+    private String lastName;
+    
+    @Column(nullable = false, unique = true)
+    private String email;
+    
+    private String phone;
+    private String address;
+    private String resumeUrl;
+    private String linkedinProfile;
+    
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    
+    @OneToMany(mappedBy = "applicant", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<Application> applications = new ArrayList<>();
+    
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+    }
+    
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+}
+
+// Application Entity
+package com.recruitment.system.entity;
+
+import jakarta.persistence.*;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.ArrayList;
+
+@Entity
+@Table(name = "applications")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Application {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "job_id", nullable = false)
+    private Job job;
+    
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "applicant_id", nullable = false)
+    private Applicant applicant;
+    
+    @Column(length = 1000)
+    private String coverLetter;
+    
+    @Enumerated(EnumType.STRING)
+    private ApplicationStatus status = ApplicationStatus.SUBMITTED;
+    
+    private LocalDateTime appliedAt;
+    private LocalDateTime updatedAt;
+    
+    @OneToMany(mappedBy = "application", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<Interview> interviews = new ArrayList<>();
+    
+    @PrePersist
+    protected void onCreate() {
+        appliedAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+    }
+    
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+}
+
+// Interview Entity
+package com.recruitment.system.entity;
+
+import jakarta.persistence.*;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "interviews")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Interview {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "application_id", nullable = false)
+    private Application application;
+    
+    @Enumerated(EnumType.STRING)
+    private InterviewType type;
+    
+    private LocalDateTime scheduledAt;
+    private Integer durationMinutes = 60;
+    private String location;
+    private String meetingUrl;
+    private String interviewerName;
+    private String interviewerEmail;
+    
+    @Enumerated(EnumType.STRING)
+    private InterviewStatus status = InterviewStatus.SCHEDULED;
+    
+    @Column(length = 2000)
+    private String notes;
+    
+    private Integer rating; // 1-10 scale
+    
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+    }
+    
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+}
+
+// Employee Entity (for onboarding)
+package com.recruitment.system.entity;
+
+import jakarta.persistence.*;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+@Entity
